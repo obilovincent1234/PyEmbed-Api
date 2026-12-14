@@ -355,12 +355,18 @@ class CastleResolver:
             details = self._get_details(security_key, movie_id)
             current_movie_id = movie_id
 
+            def _num(v):
+                try:
+                    return int(str(v).strip())
+                except (TypeError, ValueError):
+                    return v
+
             if media_type == 'tv' and season is not None:
                 data = self._extract_data_block(details)
                 seasons = data.get('seasons', [])
                 season_data = None
                 for s in seasons:
-                    if s.get('number') == season:
+                    if _num(s.get('number')) == _num(season) or str(s.get('number')) == str(season):
                         season_data = s
                         break
                 if season_data and season_data.get('movieId') and str(season_data['movieId']) != str(movie_id):
@@ -373,9 +379,39 @@ class CastleResolver:
             episode_id = None
             if media_type == 'tv' and season is not None and episode is not None:
                 for ep in episodes:
-                    if ep.get('number') == episode:
+                    if _num(ep.get('number')) == _num(episode) or str(ep.get('number')) == str(episode):
                         episode_id = str(ep.get('id'))
                         break
+                if not episode_id and episodes and all(ep.get('number') is None for ep in episodes):
+                    # API does not number episodes: list order is season order.
+                    _idx = int(episode) - 1
+                    if 0 <= _idx < len(episodes):
+                        episode_id = str(episodes[_idx].get('id'))
+
+                if not episode_id and isinstance(seasons, list) and seasons:
+                    # Absolute-numbered long runners (e.g. Doraemon S01E1113):
+                    # Castle splits them into many season lists (often by
+                    # year), so the requested season's list may not contain
+                    # the episode. Search the other season lists for an
+                    # exact episode-number match before giving up.
+                    for _s in seasons:
+                        _mid = _s.get('movieId')
+                        if not _mid or str(_mid) == str(current_movie_id):
+                            continue
+                        try:
+                            _details = self._get_details(security_key, str(_mid))
+                        except Exception:
+                            continue
+                        _eps = self._extract_data_block(_details).get('episodes', []) if isinstance(self._extract_data_block(_details), dict) else []
+                        for _ep in _eps:
+                            if _num(_ep.get('number')) == _num(episode) or str(_ep.get('number')) == str(episode):
+                                episode_id = str(_ep.get('id'))
+                                details = _details
+                                current_movie_id = str(_mid)
+                                episodes = _eps
+                                break
+                        if episode_id:
+                            break
             elif episodes:
                 episode_id = str(episodes[0].get('id'))
             else:

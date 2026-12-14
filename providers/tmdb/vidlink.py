@@ -401,7 +401,15 @@ class VidlinkResolver:
 
             self.log(f"Requesting: {vidlink_url}")
             resp = self._make_request(vidlink_url, headers=VIDLINK_HEADERS)
-            data = resp.json()
+            try:
+                data = resp.json()
+            except Exception:
+                data = None
+            if not isinstance(data, dict):
+                return json.dumps({
+                    "status": "error",
+                    "message": f"Invalid Vidlink response (HTTP {getattr(resp, 'status_code', '?')})"
+                })
             self.log("Received response from Vidlink API", "DEBUG")
 
             media_info = {

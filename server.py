@@ -76,14 +76,17 @@ def _run_one(provider: str, tmdb_id, media_type: str, season, episode) -> dict:
             return {"status": "skipped", "message": "SHOWBOX_UI_COOKIE not configured"}
         kwargs["ui_cookie"] = cookie
     resolver = cls(**kwargs)
-    if provider == "moviesdrive":
-        result_json = resolver.resolve(
-            tmdb_id=str(tmdb_id), media_type=media_type, season=season, episode=episode
-        )
-    else:
-        result_json = resolver.resolve(
-            url_or_id=str(tmdb_id), media_type=media_type, season=season, episode=episode
-        )
+    try:
+        if provider == "moviesdrive":
+            result_json = resolver.resolve(
+                tmdb_id=str(tmdb_id), media_type=media_type, season=season, episode=episode
+            )
+        else:
+            result_json = resolver.resolve(
+                url_or_id=str(tmdb_id), media_type=media_type, season=season, episode=episode
+            )
+    except Exception as e:
+        return {"status": "error", "message": f"{type(e).__name__}: {e}"[:300]}
     try:
         return json.loads(result_json)
     except Exception:
