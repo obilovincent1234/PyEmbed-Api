@@ -67,16 +67,18 @@ def _run_one(provider: str, tmdb_id, media_type: str, season, episode) -> dict:
     if not entry:
         return {"status": "error", "message": f"unknown provider {provider!r}"}
     module_path, class_name = entry
-    module = importlib.import_module(module_path)
-    cls = getattr(module, class_name)
-    kwargs = {}
-    if provider == "showbox":
-        cookie = (os.environ.get("SHOWBOX_UI_COOKIE") or "").strip()
-        if not cookie:
-            return {"status": "skipped", "message": "SHOWBOX_UI_COOKIE not configured"}
-        kwargs["ui_cookie"] = cookie
-    resolver = cls(**kwargs)
     try:
+        # Import/instantiate inside the guard: some resolvers fetch network
+        # data at import time (e.g. streamflix) and must not 500 the wrapper.
+        module = importlib.import_module(module_path)
+        cls = getattr(module, class_name)
+        kwargs = {}
+        if provider == "showbox":
+            cookie = (os.environ.get("SHOWBOX_UI_COOKIE") or "").strip()
+            if not cookie:
+                return {"status": "skipped", "message": "SHOWBOX_UI_COOKIE not configured"}
+            kwargs["ui_cookie"] = cookie
+        resolver = cls(**kwargs)
         if provider == "moviesdrive":
             result_json = resolver.resolve(
                 tmdb_id=str(tmdb_id), media_type=media_type, season=season, episode=episode
