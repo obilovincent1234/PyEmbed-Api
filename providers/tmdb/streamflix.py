@@ -20,7 +20,8 @@ from typing import Dict, List, Optional, Any
 __version__ = "1.0.0"
 
 # Constants
-TMDB_API_KEY = "439c478a771f35c05022f9feabcca01c"
+import os
+TMDB_API_KEY = os.environ.get("TMDB_API_KEY", "")
 STREAMFLIX_API_BASE = "https://api.streamflix.app"
 CONFIG_URL = f"{STREAMFLIX_API_BASE}/config/config-streamflixapp.json"
 DATA_URL = f"{STREAMFLIX_API_BASE}/data.json"

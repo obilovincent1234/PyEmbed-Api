@@ -20,7 +20,8 @@ elif hasattr(sys.stdout, 'encoding') and sys.stdout.encoding and sys.stdout.enco
 SOURCE = "comet"
 BASE_URL = "https://comet.elfhosted.com"
 
-TMDB_API_KEY = "1865f43a0549ca50d341dd9ab8b29f49"
+import os
+TMDB_API_KEY = os.environ.get("TMDB_API_KEY", "")
 
 
 def fetch_url(url, headers=None):

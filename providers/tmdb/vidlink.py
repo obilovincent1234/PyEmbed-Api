@@ -17,7 +17,8 @@ from typing import Dict, List, Optional, Any
 __version__ = "1.0.1"
 
 # Constants
-TMDB_API_KEY = "68e094699525b18a70bab2f86b1fa706"
+import os
+TMDB_API_KEY = os.environ.get("TMDB_API_KEY", "")
 ENC_DEC_API = "https://enc-dec.app/api"
 VIDLINK_API = "https://vidlink.pro/api/b"
 

@@ -18,7 +18,8 @@ import requests
 __version__ = "1.0.2"
 
 DOMAINS_URL = "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json"
-TMDB_API_KEY = "439c478a771f35c05022f9feabcca01c"
+import os
+TMDB_API_KEY = os.environ.get("TMDB_API_KEY", "")
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36",

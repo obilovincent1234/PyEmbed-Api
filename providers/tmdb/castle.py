@@ -27,7 +27,8 @@ except ImportError:
 __version__ = "1.0.1"
 
 # Constants from castle.js
-TMDB_API_KEY = "439c478a771f35c05022f9feabcca01c"
+import os
+TMDB_API_KEY = os.environ.get("TMDB_API_KEY", "")
 TMDB_BASE_URL = "https://api.themoviedb.org/3"
 CASTLE_BASE = "https://api.hlowb.com"
 PKG = "com.external.castle"

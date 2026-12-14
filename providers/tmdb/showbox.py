@@ -18,7 +18,8 @@ except ImportError:
 
 __version__ = "1.0.2"
 
-TMDB_API_KEY = "439c478a771f35c05022f9feabcca01c"
+import os
+TMDB_API_KEY = os.environ.get("TMDB_API_KEY", "")
 TMDB_BASE_URL = "https://api.themoviedb.org/3"
 DEFAULT_API_BASE = "https://id-mapping-api-showbox-proxy.hf.space/api/media"
 

@@ -16,7 +16,8 @@ sys.stdout.reconfigure(encoding='utf-8')
 SOURCE = "supreme"
 BASE_URL = "https://sup-nyp1.onrender.com"
 
-TMDB_API_KEY = "1865f43a0549ca50d341dd9ab8b29f49"
+import os
+TMDB_API_KEY = os.environ.get("TMDB_API_KEY", "")
 
 
 def fetch_url(url, headers=None):

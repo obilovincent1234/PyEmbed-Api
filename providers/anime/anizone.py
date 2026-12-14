@@ -15,7 +15,8 @@ from bs4 import BeautifulSoup
 
 BASE_URL = "https://anizone.to"
 
-TMDB_API_KEY = "1865f43a0549ca50d341dd9ab8b29f49"
+import os
+TMDB_API_KEY = os.environ.get("TMDB_API_KEY", "")
 
 HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',

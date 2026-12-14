@@ -28,7 +28,8 @@ BASE_URL = "https://app.cloud-mb.xyz"
 TOKEN = "jdvhhjv255vghhghdhvfch2565656jhdcghfdf"
 APP_ID = "com.movieblast"
 SIGN_SECRET = "GJ8reydarI7Jqat9rvbAJKNQ9gY4DoEQF2H5nfuI1gi"
-TMDB_API_KEY = "439c478a771f35c05022f9feabcca01c"
+import os
+TMDB_API_KEY = os.environ.get("TMDB_API_KEY", "")
 TMDB_BASE_URL = "https://api.themoviedb.org/3"
 
 HEADERS = {

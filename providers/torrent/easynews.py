@@ -22,7 +22,8 @@ SEARCH_PATH = "/2.0/search/solr-search/advanced"
 FILE_EXTENSIONS = "m4v,3gp,mov,divx,xvid,wmv,avi,mpg,mpeg,mp4,mkv,avc,flv,webm"
 MAX_RESULTS = 15
 
-TMDB_API_KEY = "1865f43a0549ca50d341dd9ab8b29f49"
+import os
+TMDB_API_KEY = os.environ.get("TMDB_API_KEY", "")
 
 
 def fetch_url(url, headers=None):
