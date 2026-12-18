@@ -141,7 +141,7 @@ def _resolve_inner(provider: str, tmdb_id: str, media_type: str, season, episode
     season = _coerce_episode_part(season, "season", 0)
     episode = _coerce_episode_part(episode, "episode", 1)
     try:
-        timeout_seconds = max(5, min(300, int(os.environ.get("RESOLVE_TIMEOUT_SECONDS") or "90")))
+        timeout_seconds = max(1, min(300, int(os.environ.get("RESOLVE_TIMEOUT_SECONDS") or "90")))
     except ValueError:
         timeout_seconds = 90
     started = time.monotonic()
