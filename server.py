@@ -20,6 +20,9 @@ import importlib
 import json
 import os
 import sys
+import time
+from datetime import datetime, timezone
+from hmac import compare_digest
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 from pathlib import Path
@@ -43,7 +46,7 @@ _BY_KEY = {key: (mod, cls) for mod, cls, key in RESOLVERS}
 
 def require_key(x_api_key: str | None = Header(default=None)):
     expected = (os.environ.get("PYEMBED_API_KEY") or "").strip()
-    if expected and (x_api_key or "") != expected:
+    if expected and not compare_digest((x_api_key or "").encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Invalid API key")
 
 
@@ -111,16 +114,67 @@ def resolve_post(payload: dict) -> dict:
     )
 
 
+def _coerce_episode_part(value, name: str, minimum: int):
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool):
+        raise HTTPException(status_code=422, detail=f"{name} must be an integer")
+    try:
+        ivalue = int(value)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=422, detail=f"{name} must be an integer")
+    if ivalue < minimum:
+        raise HTTPException(status_code=422, detail=f"{name} must be >= {minimum}")
+    return ivalue
+
+
 def _resolve_inner(provider: str, tmdb_id: str, media_type: str, season, episode) -> dict:
+    provider = str(provider or "").strip().lower()
     if provider not in _BY_KEY:
         raise HTTPException(status_code=404, detail=f"unknown provider {provider!r}")
-    if not tmdb_id:
-        raise HTTPException(status_code=422, detail="tmdb_id is required")
-    with ThreadPoolExecutor(max_workers=1) as ex:
-        future = ex.submit(_run_one, provider, tmdb_id, media_type, season, episode)
-        try:
-            result = future.result(timeout=90)
-        except FutureTimeout:
-            return {"ok": False, "provider": provider, "result": {"status": "error", "message": "resolver timed out after 90s"}}
+    tmdb_id = str(tmdb_id or "").strip()
+    if not tmdb_id.isdigit():
+        raise HTTPException(status_code=422, detail="tmdb_id is required and must be numeric")
+    media_type = str(media_type or "movie").strip().lower()
+    if media_type not in ("movie", "tv"):
+        raise HTTPException(status_code=422, detail="type must be 'movie' or 'tv'")
+    season = _coerce_episode_part(season, "season", 0)
+    episode = _coerce_episode_part(episode, "episode", 1)
+    try:
+        timeout_seconds = max(5, min(300, int(os.environ.get("RESOLVE_TIMEOUT_SECONDS") or "90")))
+    except ValueError:
+        timeout_seconds = 90
+    started = time.monotonic()
+    # NOTE: do NOT use `with ThreadPoolExecutor(...)` here — exiting the
+    # context manager blocks until the worker finishes (shutdown(wait=True)),
+    # so a hung resolver would blow straight past the timeout. Shut down
+    # without waiting and cancel anything not yet started.
+    executor = ThreadPoolExecutor(max_workers=1)
+    future = executor.submit(_run_one, provider, tmdb_id, media_type, season, episode)
+    try:
+        result = future.result(timeout=timeout_seconds)
+    except FutureTimeout:
+        result = {"status": "error", "message": f"resolver timed out after {timeout_seconds}s"}
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
+    elapsed_ms = int((time.monotonic() - started) * 1000)
     ok = isinstance(result, dict) and result.get("status") == "success"
-    return {"ok": ok, "provider": provider, "result": result}
+    results = []
+    if ok and isinstance(result, dict):
+        results = result.get("playable_urls") or result.get("streams") or []
+    return {
+        # Legacy keys (existing nexthour-automation adapter reads ok/result).
+        "ok": ok,
+        "provider": provider,
+        "result": result,
+        # Standardised contract fields.
+        "success": ok,
+        "media_type": media_type,
+        "tmdb_id": tmdb_id,
+        "season": season,
+        "episode": episode,
+        "results": results,
+        "error": None if ok else ((result or {}).get("message") if isinstance(result, dict) else "resolver failed"),
+        "checked_at": datetime.now(timezone.utc).isoformat(),
+        "response_time_ms": elapsed_ms,
+    }
